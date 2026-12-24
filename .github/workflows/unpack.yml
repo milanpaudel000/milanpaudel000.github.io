@@ -1,0 +1,27 @@
+name: Unpack website
+on:
+  push:
+    branches: [main]
+    paths: ['*.zip']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Put the website files from the ZIP into the repository
+        run: |
+          set -e
+          git clone -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" repo
+          mkdir site
+          unzip -q "$(ls repo/*.zip | head -1)" -d site
+          src="$(dirname "$(find site -name index.html | head -1)")"
+          rm -f repo/*.zip
+          cp -r "$src"/. repo/
+          cd repo
+          sed -i 's/milan3212/milanpaudel000/g' index.html robots.txt sitemap.xml README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Add portfolio website"
+          git push -q origin HEAD:main
